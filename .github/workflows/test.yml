@@ -1,0 +1,49 @@
+
+name: Integration Tests
+
+on:
+  push:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: assignment2_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Create Database Table
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d assignment2_db -f src/setup.sql
+
+      - name: Run Integration Tests
+        run: npm test
+        env:
+          DB_USER: postgres
+          DB_HOST: localhost
+          DB_NAME: assignment2_db
+          DB_PASSWORD: postgres
+          DB_PORT: 5432
